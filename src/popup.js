@@ -5,13 +5,18 @@ const urlEl = document.getElementById('url');
 
 /**
  * 查找同一课程/视频的收藏项：优先完全一致，其次第一个捕获组相同。
+ * 用规则重新匹配旧书签 URL，避免旧 URL 带跟踪参数导致匹配失败。
  */
 function findBookmarkForCourse(nodes, currentUrl, rule, targetGroup) {
   for (const node of nodes) {
     if (node.url) {
       if (node.url === currentUrl) return node;
-      const nodeGroup = getGroup1(node.url, rule);
-      if (nodeGroup && nodeGroup === targetGroup) return node;
+      if (matchRule(node.url, { rules: [rule] })) {
+        const nodeGroup = getGroup1(node.url, rule);
+        if (targetGroup == null || (nodeGroup != null && nodeGroup === targetGroup)) {
+          return node;
+        }
+      }
     }
     if (node.children) {
       const found = findBookmarkForCourse(node.children, currentUrl, rule, targetGroup);
