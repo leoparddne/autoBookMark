@@ -15,13 +15,21 @@ const HANDLE_COOLDOWN_MS = 2000;
  *   1) 收藏项 URL 与当前 URL 完全相同
  *   2) 收藏项 URL 命中同一规则，且第一个捕获组（如 BV 号）与当前一致
  * 注意：不要求收藏项的集数参数与当前页一致，否则永远匹配不上。
+ * 关键：用规则重新匹配旧书签 URL，而不是简单比较字符串/捕获组，
+ *       这样即使旧 URL 带了会变的跟踪参数，也能稳定识别为同一课程。
  */
 function findBookmarkForCourse(nodes, currentUrl, rule, targetGroup) {
   for (const node of nodes) {
     if (node.url) {
       if (node.url === currentUrl) return node;
-      const nodeGroup = getGroup1(node.url, rule);
-      if (nodeGroup && nodeGroup === targetGroup) return node;
+      // 用当前规则去匹配旧书签 URL，命中即视为同一课程候选，
+      // 再比较第一个捕获组是否一致（无捕获组时整条规则即唯一课程）
+      if (matchRule(node.url, { rules: [rule] })) {
+        const nodeGroup = getGroup1(node.url, rule);
+        if (targetGroup == null || (nodeGroup != null && nodeGroup === targetGroup)) {
+          return node;
+        }
+      }
     }
     if (node.children) {
       const found = findBookmarkForCourse(node.children, currentUrl, rule, targetGroup);
